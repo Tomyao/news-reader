@@ -278,30 +278,37 @@ export default function HeadlinesList({
       </article>
 
       <nav className="pager" aria-label="Article pager">
-        <button type="button" className="pager__btn" onClick={handleFirst} aria-label="First page">
-          «
-        </button>
-        <button type="button" className="pager__btn" onClick={handlePrev} aria-label="Previous article">
-          ‹
-        </button>
-        <div className="pager__dots" role="tablist" aria-label="Articles on this page">
-          {displayArticles.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              role="tab"
-              className={`pager__dot ${i === displayIndex ? 'is-active' : ''}`}
-              onClick={() => handleDot(i)}
-              aria-selected={i === displayIndex}
-              aria-label={`Article ${(displayPage - 1) * PAGE_SIZE + i + 1}`}
-            >
-              {(displayPage - 1) * PAGE_SIZE + i + 1}
-            </button>
-          ))}
+        <div className="pager__row">
+          <button type="button" className="pager__btn" onClick={handleFirst} aria-label="First page">
+            «
+          </button>
+          <button type="button" className="pager__btn" onClick={handlePrev} aria-label="Previous article">
+            ‹
+          </button>
+          <div className="pager__dots" role="tablist" aria-label="Articles on this page">
+            {displayArticles.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                role="tab"
+                className={`pager__dot ${i === displayIndex ? 'is-active' : ''}`}
+                onClick={() => handleDot(i)}
+                aria-selected={i === displayIndex}
+                aria-label={`Article ${(displayPage - 1) * PAGE_SIZE + i + 1}`}
+              >
+                {(displayPage - 1) * PAGE_SIZE + i + 1}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="pager__btn" onClick={handleNext} aria-label="Next article">
+            ›
+          </button>
         </div>
-        <button type="button" className="pager__btn" onClick={handleNext} aria-label="Next article">
-          ›
-        </button>
+        {isFavoritesMode && favGroups.length > 1 && (
+          <p className="pager__pageinfo" aria-live="polite">
+            Page {displayPage} of {favGroups.length}
+          </p>
+        )}
       </nav>
     </div>
   );
