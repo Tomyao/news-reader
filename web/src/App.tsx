@@ -1,11 +1,38 @@
 // web/src/App.tsx
 import type { KeyboardEvent } from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import HeadlinesList from './components/HeadlinesList';
 import { Article, CATEGORIES, Category, DEFAULT_CATEGORY } from './lib/newsapi';
 import './styles.css';
 
 const FAVORITES_KEY = 'news-reader:favorites';
+const CATEGORY_PAGE_SIZE = 5;
+const MOBILE_BREAKPOINT = 860;
+
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const groups: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    groups.push(items.slice(i, i + size));
+  }
+  return groups;
+}
+
+const CATEGORY_PAGES = chunk(CATEGORIES, CATEGORY_PAGE_SIZE);
+
+function useIsMobile(breakpoint: number): boolean {
+  const query = `(max-width: ${breakpoint}px)`;
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia(query).matches);
+
+  useEffect(() => {
+    const mql = window.matchMedia(query);
+    const handleChange = () => setIsMobile(mql.matches);
+    handleChange();
+    mql.addEventListener('change', handleChange);
+    return () => mql.removeEventListener('change', handleChange);
+  }, [query]);
+
+  return isMobile;
+}
 
 function loadFavorites(): Article[] {
   try {
@@ -31,8 +58,13 @@ export default function App() {
   const [showFavorites, setShowFavorites] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [favorites, setFavorites] = useState<Article[]>(() => loadFavorites());
+  const [categoryPage, setCategoryPage] = useState(0);
+  const isMobile = useIsMobile(MOBILE_BREAKPOINT);
 
   const favoriteIds = useMemo(() => new Set(favorites.map((a) => a.uuid)), [favorites]);
+
+  // Mobile shows every category at once (2-column grid); desktop pages through them.
+  const visibleCategories = isMobile ? CATEGORIES : CATEGORY_PAGES[categoryPage] ?? [];
 
   const handleToggleFavorite = (article: Article) => {
     setFavorites((prev) => {
@@ -88,7 +120,7 @@ export default function App() {
               id="search"
               type="search"
               className="sidebar__search"
-              placeholder="Search articles…"
+              placeholder="Search"
               value={searchDraft}
               onChange={(e) => handleSearchChange(e.target.value)}
               onKeyDown={handleSearchKeyDown}
@@ -102,7 +134,7 @@ export default function App() {
         <div className="sidebar__section">
           <h3 className="sidebar__label">Categories</h3>
           <ul className="category-list" role="list">
-            {CATEGORIES.map((cat) => (
+            {visibleCategories.map((cat) => (
               <li key={cat}>
                 <button
                   type="button"
@@ -115,6 +147,28 @@ export default function App() {
               </li>
             ))}
           </ul>
+          {!isMobile && CATEGORY_PAGES.length > 1 && (
+            <div className="category-pager">
+              {categoryPage > 0 && (
+                <button
+                  type="button"
+                  className="category-nav"
+                  onClick={() => setCategoryPage((p) => p - 1)}
+                >
+                  ‹ Back
+                </button>
+              )}
+              {categoryPage < CATEGORY_PAGES.length - 1 && (
+                <button
+                  type="button"
+                  className="category-nav"
+                  onClick={() => setCategoryPage((p) => p + 1)}
+                >
+                  More categories ›
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="sidebar__spacer" />

@@ -248,7 +248,9 @@ export default function HeadlinesList({
           />
           <div className="featured-card__overlay">
             <p className="featured-card__eyebrow">
-              {(article.categories && article.categories[0]) || category || 'news'}
+              {(article.categories?.includes(category) ? category : article.categories?.[0]) ||
+                category ||
+                'news'}
             </p>
             <h1 className="featured-card__title">{article.title}</h1>
             <p className="featured-card__desc">{article.description || article.snippet}</p>
