@@ -1,9 +1,11 @@
 // web/src/components/HeadlinesList.tsx
+import type { TouchEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Article, NewsApiError, NewsResponse, fetchNewsAll } from '../lib/newsapi';
 
 const PAGE_SIZE = 3;
 const PLACEHOLDER_IMAGE = '/placeholder.png';
+const SWIPE_THRESHOLD_PX = 50;
 
 interface HeadlinesListProps {
   mode: 'live' | 'favorites';
@@ -50,6 +52,7 @@ export default function HeadlinesList({
 
   const cache = useRef<Map<number, NewsResponse>>(new Map());
   const activeRequest = useRef(0);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   const loadPage = useCallback(
     async (targetPage: number, isPrimary: boolean) => {
@@ -196,6 +199,30 @@ export default function HeadlinesList({
   const handleFirst = isFavoritesMode ? favGoFirst : goFirst;
   const handleDot = (i: number) => (isFavoritesMode ? setFavIndex(i) : setLiveIndex(i));
 
+  const handleTouchStart = (e: TouchEvent<HTMLElement>) => {
+    const touch = e.touches[0];
+    touchStart.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleTouchEnd = (e: TouchEvent<HTMLElement>) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+
+    const touch = e.changedTouches[0];
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+
+    // Ignore mostly-vertical drags (scrolling) and short taps.
+    if (Math.abs(deltaX) < SWIPE_THRESHOLD_PX || Math.abs(deltaX) < Math.abs(deltaY)) return;
+
+    if (deltaX < 0) {
+      handleNext();
+    } else {
+      handlePrev();
+    }
+  };
+
   if (isFavoritesMode && favorites.length === 0) {
     return (
       <div className="state-panel" role="status">
@@ -236,7 +263,12 @@ export default function HeadlinesList({
 
   return (
     <div className="headlines">
-      <article className="featured-card" aria-label="Featured article">
+      <article
+        className="featured-card"
+        aria-label="Featured article"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
         <div className="featured-card__media">
           <img
             src={article.image_url || PLACEHOLDER_IMAGE}
