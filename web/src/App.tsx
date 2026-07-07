@@ -83,15 +83,20 @@ export default function App() {
           <label className="sidebar__label" htmlFor="search">
             Search
           </label>
-          <input
-            id="search"
-            type="search"
-            className="sidebar__search"
-            placeholder="Search articles…"
-            value={searchDraft}
-            onChange={(e) => handleSearchChange(e.target.value)}
-            onKeyDown={handleSearchKeyDown}
-          />
+          <div className="sidebar__search-row">
+            <input
+              id="search"
+              type="search"
+              className="sidebar__search"
+              placeholder="Search articles…"
+              value={searchDraft}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+            />
+            <button type="button" className="sidebar__search-btn" onClick={commitSearch}>
+              Search
+            </button>
+          </div>
         </div>
 
         <div className="sidebar__section">
